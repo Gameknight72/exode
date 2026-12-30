@@ -1,0 +1,45 @@
+[
+ {
+  "v": "1.3.0",
+  "date": "2026-12-30",
+  "taille": 40819371,
+  "notes": [
+   "Les captures du nouvel écran du jeu sont bien lues : K/D/A, or, champions, MVP et SVP.",
+   "Tu choisis le tableau des scores et la page « Général » en même temps.",
+   "Au-dessus de chaque case, tu vois le nombre découpé dans l’image.",
+   "Un match entre deux autres équipes remplit leurs fiches, sans toucher à vos stats."
+  ]
+ },
+ {
+  "v": "1.2.0",
+  "date": "2026-12-29",
+  "notes": [
+   "Une discussion écrite par équipe, privée.",
+   "« Trouver un créneau » : chacun coche ses soirs libres, le coach crée le scrim ou l’entraînement.",
+   "L’app prévient quand une nouvelle version existe et l’installe."
+  ]
+ },
+ {
+  "v": "1.1.0",
+  "date": "2026-12-29",
+  "notes": [
+   "Le vocal dans l’app, avec un volume par personne.",
+   "L’onglet « Moi » : tes stats, tes objectifs et les retours du coach.",
+   "Le clavier ne se ferme plus quand on écrit."
+  ]
+ },
+ {
+  "v": "1.0.1",
+  "date": "2026-12-29",
+  "notes": [
+   "La base de l’équipe est déjà dans l’app : rien à configurer."
+  ]
+ },
+ {
+  "v": "1.0.0",
+  "date": "2026-12-28",
+  "notes": [
+   "Première version : équipes, matchs, stats, calendrier, compositions et adversaires."
+  ]
+ }
+]
