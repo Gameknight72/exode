@@ -127,4 +127,5 @@ export const DEFAULT_PERMISSIONS = {
 
 export const TEAM_COLORS = ['#ff4a52', '#d5dae2', '#f0b84e', '#7aa7ff', '#36d8c5', '#c08bff', '#ff8ac0', '#8fd45a'];
 
-export const DEFAULT_SETTINGS = { off: [], custom: [], matchTypes: DEFAULT_MATCH_TYPES, champions: [] };
+// visit : page visiteurs, fermée tant qu'un admin ne l'ouvre pas (voir showcase.js)
+export const DEFAULT_SETTINGS = { off: [], custom: [], matchTypes: DEFAULT_MATCH_TYPES, champions: [], visit: { on: false, about: '', links: [], photos: false } };

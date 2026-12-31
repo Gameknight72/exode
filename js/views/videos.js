@@ -3,10 +3,12 @@ import { h, mount, uid } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import { state, matches, watched, matchOf, team, can } from '../core/store.js';
 import { save } from '../core/backend.js';
-import { readLink, videosOf, allVideos } from '../core/videos.js';
+import { readLink } from '../core/links.js';
+import { videosOf, allVideos } from '../core/videos.js';
+import { visit } from '../core/showcase.js';
 import * as f from '../core/format.js';
 import * as web from '../core/web.js';
-import { btn, iconBtn, chips, deck, empty, field, input, withHints, champIcon, row, sheet, menu, ask, toast, pickFrom } from '../ui/kit.js';
+import { btn, iconBtn, chips, deck, empty, field, input, withHints, champIcon, row, sheet, menu, ask, toast, pickFrom, toggle } from '../ui/kit.js';
 import { go, link, ui } from '../app.js';
 import { LANES } from '../core/constants.js';
 import { teamBar, matchTypes, typeLabel, resultWord, sideNames } from './common.js';
@@ -84,7 +86,7 @@ export function films(m, { want, game, on }) {
     mount(list, all.map((v) => {
       const x = readLink(v.url);
       return h('div.film-r', { class: v === cur && 'on' },
-        row({ lead: h('span.vlead', icon(x?.src ? 'play' : 'external', 20)), title: v.name || partName(m, v) || 'Tout le match', sub: [v.name && partName(m, v), x?.name, x?.at && `à partir de ${f.duration(x.at)}`].filter(Boolean).join(' · '), onclick: () => choose(v) }),
+        row({ lead: h('span.vlead', icon(x?.src ? 'play' : 'external', 20)), title: v.name || partName(m, v) || 'Tout le match', sub: [v.name && partName(m, v), x?.name, x?.at && `à partir de ${f.duration(x.at)}`, visit().on && v.show && 'montrée aux visiteurs'].filter(Boolean).join(' · '), onclick: () => choose(v) }),
         iconBtn('more', `Options de la vidéo ${v.name || partName(m, v)}`.trim(), () => options(v)));
     }));
   }
@@ -98,6 +100,7 @@ export function films(m, { want, game, on }) {
   const options = (v) => menu(v.name || partName(m, v) || 'Vidéo du match', [
     { icon: 'external', label: `Ouvrir sur ${readLink(v.url)?.name || 'son site'}`, run: () => web.openUrl(readLink(v.url)?.url || '') },
     { icon: 'copy', label: 'Copier le lien', run: async () => { toast(await web.copy(v.url) ? 'Lien copié' : 'Copie impossible'); } },
+    mayEdit(m) && visit().on && !m.watch && { icon: 'globe', label: v.show ? 'Ne plus montrer aux visiteurs' : 'Montrer aux visiteurs', run: () => { write(m, (l) => l.map((x) => (x.id === v.id ? { ...x, show: !v.show } : x))); toast(v.show ? 'Vidéo retirée de la page visiteurs' : 'Vidéo montrée sur la page visiteurs', { kind: 'good' }); on.change(); } },
     mayEdit(m) && { icon: 'edit', label: 'Modifier', run: () => videoSheet(m, { old: v, done: on.change }) },
     mayEdit(m) && { icon: 'trash', label: 'Retirer du match', danger: true, run: async () => {
       if (!(await ask({ title: 'Retirer cette vidéo ?', text: `Elle disparaîtra du site. Le fichier, lui, reste sur ${readLink(v.url)?.name || 'son site'}.`, ok: 'Retirer', danger: true }))) return;
@@ -118,7 +121,7 @@ export function films(m, { want, game, on }) {
   };
 }
 
-const write = (m, fn) => save('matches', { id: m.id, videos: fn(videosOf(matchOf(m.id) || m)).map(({ id, url, name = '', game }) => ({ id, url, name, game })) });
+const write = (m, fn) => save('matches', { id: m.id, videos: fn(videosOf(matchOf(m.id) || m)).map(({ id, url, name = '', game, show }) => ({ id, url, name, game, ...(show && { show }) })) });
 
 export const addVideo = (m, game, done) => mayEdit(m) && btn('Ajouter une vidéo', { icon: 'video', block: true, onclick: () => videoSheet(m, { game, done }) });
 
@@ -126,7 +129,7 @@ export const addVideo = (m, game, done) => mayEdit(m) && btn('Ajouter une vidéo
 
 function videoSheet(m, { old, game = null, done } = {}) {
   const several = m.games?.length > 1;
-  const d = { url: old?.url || '', name: old?.name || '', game: old ? old.game : several ? game : null };
+  const d = { url: old?.url || '', name: old?.name || '', game: old ? old.game : several ? game : null, show: !!old?.show };
   const hint = h('p.hint');
   const url = input({ type: 'url', inputmode: 'url', value: d.url, placeholder: 'https://youtu.be/…', autocapitalize: 'off', spellcheck: 'false', oninput: (e) => { d.url = e.target.value; tell(); } });
   function tell() {
@@ -152,6 +155,7 @@ function videoSheet(m, { old, game = null, done } = {}) {
         } }))),
       several && h('div.field', h('b.label', 'Elle montre'), part),
       field('Nom', withHints(input({ value: d.name, maxlength: 60, placeholder: 'Facultatif', oninput: (e) => { d.name = e.target.value; } }), [...new Set(us)].map((n) => `Vue de ${n}`), { max: 5 }), { hint: 'Utile s’il y a plusieurs vidéos du même match.' }),
+      visit().on && !m.watch && toggle('Montrer aux visiteurs', d.show, (v) => { d.show = v; }, { hint: 'Elle apparaîtra sur la page visiteurs, que tout le monde peut voir.' }),
       h('details.help', h('summary', 'Ma vidéo est encore sur mon téléphone ou mon PC'),
         h('ol.steps',
           h('li', h('div.stack', 'Envoie-la sur YouTube, avec l’app ou le site. Au-delà de 15 minutes, YouTube te demande une seule fois de confirmer ton compte.', h('div', btn('Ouvrir YouTube', { small: true, icon: 'external', onclick: () => web.openUrl('https://www.youtube.com/upload') })))),
@@ -160,7 +164,7 @@ function videoSheet(m, { old, game = null, done } = {}) {
     foot: [btn('Annuler', { onclick: () => l.close() }), btn('Enregistrer', { kind: 'red', onclick: () => {
       const k = readLink(d.url);
       if (!k) { toast('Colle le lien entier de la vidéo', { kind: 'bad' }); url.focus(); return; }
-      const v = { id: old?.id || uid(), url: k.url, name: d.name.trim(), game: d.game };
+      const v = { id: old?.id || uid(), url: k.url, name: d.name.trim(), game: d.game, show: d.show };
       write(m, (all) => (old ? all.map((x) => (x.id === old.id ? v : x)) : [...all, v]));
       l.close();
       toast(old ? 'Vidéo modifiée' : 'Vidéo ajoutée au match', { kind: 'good', action: old || done ? null : { label: 'Voir', run: () => go(`video/${m.id}/${v.id}`) } });

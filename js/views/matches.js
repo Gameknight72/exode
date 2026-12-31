@@ -4,6 +4,7 @@ import { state, matches, matchOf, team, person, can } from '../core/store.js';
 import { remove } from '../core/backend.js';
 import { score, result, isNum, ourKills, theirKills, ourGold, theirGold, matchSummary, gamesOf } from '../core/stats.js';
 import { PLAYER_STATS, TEAM_STATS, TEAM_FLAGS, MULTI, laneOf, LANES } from '../core/constants.js';
+import { visit } from '../core/showcase.js';
 import { champName } from '../core/champions.js';
 import * as f from '../core/format.js';
 import { shareText, section, btn, iconBtn, chips, empty, tag, tile, champIcon, lane, ask, toast, split, row } from '../ui/kit.js';
@@ -88,7 +89,7 @@ function statTable(list, title) {
   return h('div.card.flush', table([
     { label: title, get: (p) => playerLabel(p) },
     ...cols.map((s) => ({ label: s.short, title: s.label, num: true, get: (p) => f.compact(p[s.k]) })),
-    ...custom.map((c) => ({ label: c.label, num: true, get: (p) => f.dec(p.x?.[c.id], Number.isInteger(p.x?.[c.id]) ? 0 : 1) })),
+    ...custom.map((c) => ({ label: c.label, num: true, get: (p) => f.dec(p.x?.[c.id]) })),
   ], [...list].sort(byLane)));
 }
 
@@ -179,7 +180,7 @@ export function Match({ id, film }, { refresh }) {
   view.body = [
     h('div.hero',
       h('div.scoreline', h('span', us), h('strong', h('b', { class: w < l && 'lost' }, String(w)), h('span', { style: { color: 'var(--ink-3)', fontSize: '30px' } }, ' – '), h('b', { class: l < w && 'lost' }, String(l))), h('span', them)),
-      h('div.inline', { style: { justifyContent: 'center', gap: '7px' } }, m.watch && tag([icon('eye', 14), 'Sans nous']), tag(typeLabel(m.type)), m.comp && tag(m.comp), h('small', { style: { color: 'var(--ink-2)' } }, f.dayTime(m.at)))),
+      h('div.inline', { style: { justifyContent: 'center', gap: '7px' } }, m.watch && tag([icon('eye', 14), 'Sans nous']), visit().on && !m.watch && m.hide && tag([icon('lock', 14), 'Caché aux visiteurs']), tag(typeLabel(m.type)), m.comp && tag(m.comp), h('small', { style: { color: 'var(--ink-2)' } }, f.dayTime(m.at)))),
     tabs,
     // Avec une vidéo : elle à gauche, les deux équipes à droite. Sans vidéo : les deux équipes sur toute la largeur.
     player ? split([['a', player.el], ['b', scores], ['a', versusBox], ['b', extras], ['b', notes]])

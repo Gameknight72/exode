@@ -21,7 +21,8 @@ export const state = {
   pending: 0, // écritures pas encore envoyées
   team: '', // équipe active, '' = toutes
   seats: [], // qui est dans le vocal [{ uid, room, name, person, at }], null si les règles de la base ne le connaissent pas encore
-  refused: {}, // parties que les règles publiées dans Firebase ne connaissent pas encore : { chat, slots, coachOf }
+  refused: {}, // parties que les règles publiées dans Firebase ne connaissent pas encore : { chat, slots, coachOf, visit }
+  shown: undefined, // ce que lisent les visiteurs : { on, page }, null si rien n'a jamais été montré, undefined tant qu'on ne le sait pas (voir showcase.js)
   data: Object.fromEntries(COLLECTIONS.map((c) => [c, new Map()])),
 };
 

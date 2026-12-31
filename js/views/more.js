@@ -10,6 +10,7 @@ import { TABS, link, unreadNews, unreadNotes } from '../app.js';
 import { upcoming } from './home.js';
 import { chatLine } from './chat.js';
 import { slotHint } from './slots.js';
+import { visit } from '../core/showcase.js';
 
 const few = (n) => (n > 9 ? '9+' : String(n));
 
@@ -35,6 +36,7 @@ function adminPages() {
   const online = state.mode === 'online';
   return [
     can('club') && { to: 'admin/club', icon: 'crown', label: 'Le club', sub: 'Nom, logo et propriétaire' },
+    can('club') && { to: 'admin/visiteurs', icon: 'globe', label: 'Page visiteurs', sub: visit().on ? 'Ouverte à tous, sans compte' : 'Fermée : résultats et équipes, sans compte' },
     (isAdmin() || can('invites')) && { to: 'admin/membres', icon: 'key', label: 'Membres et invitations', sub: online ? 'Comptes, rôles et codes' : 'Disponible une fois la base en ligne' },
     isAdmin() && { to: 'admin/droits', icon: 'lock', label: 'Droits de chaque rôle', sub: 'Ce que peuvent faire coachs et joueurs' },
     can('club') && { to: 'admin/stats', icon: 'stats', label: 'Stats suivies', sub: 'En masquer, en créer' },

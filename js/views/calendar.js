@@ -3,9 +3,10 @@ import { icon } from '../core/icons.js';
 import { state, list, get, team, players, staff, can, teamsFor, isMe } from '../core/store.js';
 import { save, remove, rsvp } from '../core/backend.js';
 import { EVENT_TYPES, eventType, RSVP } from '../core/constants.js';
+import { visit, versus } from '../core/showcase.js';
 import * as f from '../core/format.js';
 import * as web from '../core/web.js';
-import { section, btn, iconBtn, sheet, field, input, area, select, menu, ask, toast, empty, tag, avatar, row, split } from '../ui/kit.js';
+import { section, btn, iconBtn, sheet, field, input, area, select, menu, ask, toast, empty, tag, avatar, row, split, toggle } from '../ui/kit.js';
 import { link, go, ui, back } from '../app.js';
 import { teamBar, eventRow, rsvpButtons, safeUrl } from './common.js';
 import { newMatch } from './match-edit.js';
@@ -27,18 +28,19 @@ export function eventSheet(ev, preset = {}) {
   const set = (k) => (e) => { d[k] = e.target.value; };
 
   function draw() {
-    const versus = ['scrim', 'match'].includes(d.type);
+    const open = versus(d.type);
     body.replaceChildren(h('div.fields',
       field('Type', select(EVENT_TYPES, d.type, (v) => { d.type = v; draw(); }), { half: true }),
       field('Pour', select([...(free ? [{ id: '', label: 'Tout le club' }] : []), ...mine.map((t) => ({ id: t.id, label: t.name }))], d.teamId || '', (v) => { d.teamId = v; }), { half: true }),
-      versus && field('Adversaire', input({ value: d.opp, maxlength: 40, placeholder: 'Facultatif', oninput: set('opp') })),
-      field('Titre', input({ value: d.title, maxlength: 80, placeholder: versus ? 'Rempli tout seul avec l’adversaire' : eventType(d.type).label, oninput: set('title') })),
+      open && field('Adversaire', input({ value: d.opp, maxlength: 40, placeholder: 'Facultatif', oninput: set('opp') })),
+      field('Titre', input({ value: d.title, maxlength: 80, placeholder: open ? 'Rempli tout seul avec l’adversaire' : eventType(d.type).label, oninput: set('title') })),
       field('Date', input({ type: 'date', value: d.date, oninput: set('date') })),
       field('Début', input({ type: 'time', value: d.from, oninput: set('from') }), { half: true }),
       field('Fin', input({ type: 'time', value: d.to, oninput: set('to') }), { half: true }),
       !ev && field('Répéter', select([{ id: 1, label: 'Une seule fois' }, { id: 4, label: 'Chaque semaine, 4 fois' }, { id: 8, label: 'Chaque semaine, 8 fois' }, { id: 12, label: 'Chaque semaine, 12 fois' }], d.weeks, (v) => { d.weeks = Number(v); })),
       field('Lieu ou lien', input({ value: d.place, maxlength: 200, placeholder: 'Vocal du site, code de partie, lien…', oninput: set('place') })),
-      field('Infos', area({ value: d.notes, rows: 3, maxlength: 2000, placeholder: 'Facultatif', oninput: set('notes') }))));
+      field('Infos', area({ value: d.notes, rows: 3, maxlength: 2000, placeholder: 'Facultatif', oninput: set('notes') })),
+      open && visit().on && h('div.field', toggle('Cacher aux visiteurs', d.hide, (v) => { d.hide = v; }, { hint: 'Sinon, la page ouverte à tous montre l’adversaire, le jour et l’heure. Jamais le lieu ni les infos.' }))));
   }
   draw();
   const l = sheet({
@@ -51,9 +53,9 @@ export function eventSheet(ev, preset = {}) {
     if (!at) { toast('Il manque la date', { kind: 'bad' }); return; }
     let end = d.to ? f.fromInputs(d.date, d.to) : null;
     if (end && end <= at) end += DAY; // se termine après minuit
-    const opp = ['scrim', 'match'].includes(d.type) ? d.opp.trim() : '';
+    const opp = versus(d.type) ? d.opp.trim() : '';
     const doc = {
-      type: d.type, teamId: d.teamId || null, title: d.title.trim() || (opp ? `${eventType(d.type).label} contre ${opp}` : ''), opp, place: d.place.trim(), notes: d.notes.trim(),
+      type: d.type, teamId: d.teamId || null, title: d.title.trim() || (opp ? `${eventType(d.type).label} contre ${opp}` : ''), opp, place: d.place.trim(), notes: d.notes.trim(), ...(typeof d.hide === 'boolean' && { hide: d.hide }),
     };
     if (ev) save('events', { id: ev.id, ...doc, at, end });
     else {
@@ -171,7 +173,7 @@ export function EventView({ id }) {
   const answer = (p) => ev.rsvp?.[p.id]?.s;
   const groups = [...RSVP.map((r) => ({ ...r, people: crowd.filter((p) => answer(p) === r.id) })), { id: '', label: 'Sans réponse', people: crowd.filter((p) => !answer(p)) }];
   const url = /^https?:\/\//i.test(ev.place || '') ? safeUrl(ev.place) : '';
-  const played = ['scrim', 'match'].includes(ev.type) && ev.at < Date.now();
+  const played = versus(ev.type) && ev.at < Date.now();
 
   const answerFor = (p) => menu(`Réponse de ${p.name}`, RSVP.map((o) => ({ icon: o.icon, label: o.label, run: () => rsvp(ev.id, p.id, { s: o.id, at: Date.now() }) })));
   const line = (p) => {
@@ -184,7 +186,7 @@ export function EventView({ id }) {
     actions: manage && [iconBtn('edit', 'Modifier', () => eventSheet(ev)), iconBtn('trash', 'Supprimer', () => deleteEvent(ev))],
     body: split([
       ['a', h('div.hero', h('div.stack', { style: { gap: '5px' } }, h('span.when', ev.at > Date.now() ? f.countdown(ev.at) : f.day(ev.at)), h('h2', ev.title || eventType(ev.type).label),
-        h('p.lead', `${f.dayLong(ev.at)}, ${f.time(ev.at)}${ev.end ? ` à ${f.time(ev.end)}` : ''}`), h('div.inline', tag(t?.name || 'Tout le club'))),
+        h('p.lead', `${f.dayLong(ev.at)}, ${f.time(ev.at)}${ev.end ? ` à ${f.time(ev.end)}` : ''}`), h('div.inline', tag(t?.name || 'Tout le club'), visit().on && versus(ev.type) && ev.hide && tag([icon('lock', 14), 'Caché aux visiteurs']))),
       rsvpButtons(ev))],
       ['a', (ev.place || ev.notes) && h('div.card.stack', ev.place && h('div.inline', icon('pin', 20), url ? h('button.link', { onclick: () => web.openUrl(url) }, 'Ouvrir le lien') : h('span', ev.place)), ev.notes && h('p.prose', ev.notes))],
       ['a', ev.opp && rivalTeamRow(ev.opp) && h('div.rows', rivalTeamRow(ev.opp))],

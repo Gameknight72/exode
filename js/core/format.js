@@ -1,7 +1,8 @@
 // Mise en forme française des nombres et des dates.
 
+// d : chiffres après la virgule, au plus. Un compte rond s'écrit sans virgule : « 4 », pas « 4,0 »
 const nf = {};
-const num = (v, d) => (nf[d] ??= new Intl.NumberFormat('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d })).format(v);
+const num = (v, d) => (nf[d] ??= new Intl.NumberFormat('fr-FR', { maximumFractionDigits: d })).format(v);
 
 export const DASH = '–';
 const ok = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -39,7 +40,11 @@ export const parseDuration = (t) => {
   return sec > 0 ? sec : null;
 };
 
-const D = (o) => new Intl.DateTimeFormat('fr-FR', o);
+// Le premier du mois s'écrit « 1er »
+const D = (o) => {
+  const d = new Intl.DateTimeFormat('fr-FR', o);
+  return { format: (ts) => d.format(ts).replace(/(^|\s)1(?=\s\p{L})/u, (_, before) => `${before}1er`) };
+};
 const fDay = D({ weekday: 'short', day: 'numeric', month: 'short' });
 const fDayYear = D({ day: 'numeric', month: 'short', year: 'numeric' });
 const fLong = D({ weekday: 'long', day: 'numeric', month: 'long' });

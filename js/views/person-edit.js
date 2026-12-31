@@ -3,9 +3,10 @@ import { state, get, list, teams, team, players, matches, can, isMe, person, rol
 import { save, remove, backend } from '../core/backend.js';
 import { gamesOf, rowsOf } from '../core/stats.js';
 import { laneOf, LANES, PLAYER_STATUS, STAFF_JOBS, RANKS, POOL_LEVELS, roleLabel } from '../core/constants.js';
+import { visit } from '../core/showcase.js';
 import { champName } from '../core/champions.js';
 import * as web from '../core/web.js';
-import { btn, sheet, field, input, withHints, area, select, segment, toast, avatar, champIcon, pickChampion, chooseImage, shrinkImage, chips, pickFrom, ask } from '../ui/kit.js';
+import { btn, sheet, field, input, withHints, area, select, segment, toast, avatar, champIcon, pickChampion, chooseImage, shrinkImage, chips, pickFrom, ask, toggle } from '../ui/kit.js';
 import { go } from '../app.js';
 
 const none = (label) => ({ id: '', label });
@@ -95,7 +96,8 @@ export function personSheet(p, preset = {}) {
           if (l) { d.wrLink = l; draw(); } else toast('Aucun lien Wild Rift dans le presse-papiers', { kind: 'bad' });
         } })), { hint: 'Dans Wild Rift : Inviter des amis, puis Partager votre profil.' }),
       field('Discord', text('discord', { placeholder: 'Facultatif', maxlength: 40 })),
-      field('À propos', area({ value: d.bio, rows: 3, maxlength: 400, placeholder: 'Facultatif', oninput: (e) => { d.bio = e.target.value; } }))));
+      field('À propos', area({ value: d.bio, rows: 3, maxlength: 400, placeholder: 'Facultatif', oninput: (e) => { d.bio = e.target.value; } })),
+      visit().on && h('div.field', toggle('Cacher aux visiteurs', d.hide, (v) => { d.hide = v; }, { hint: `${mine ? 'Ton' : 'Son'} pseudo n’apparaîtra pas sur la page ouverte à tous.` }))));
   }
   draw();
 
@@ -112,7 +114,7 @@ export function personSheet(p, preset = {}) {
     if (riotId && !RIOT_ID.test(riotId)) { toast('Le Riot ID doit ressembler à Pseudo#TAG', { kind: 'bad' }); return; }
     const wrLink = d.wrLink.trim() ? extractWrLink(d.wrLink) : '';
     if (d.wrLink.trim() && !wrLink) { toast('Ce lien ne vient pas de Wild Rift', { kind: 'bad' }); return; }
-    const open = { name, riotId, wrLink, photo: d.photo, rank: d.rank, discord: d.discord.trim(), bio: d.bio.trim(), lane2: d.lane2 };
+    const open = { name, riotId, wrLink, photo: d.photo, rank: d.rank, discord: d.discord.trim(), bio: d.bio.trim(), lane2: d.lane2, ...(!!d.hide !== !!p?.hide && { hide: d.hide }) };
     const file = asFile(d);
     const locked = { ...file, lane: file.kind === 'player' ? d.lane : '', status: d.status, job: file.kind === 'staff' || d.coaches.length ? d.job.trim() || 'Staff' : '' };
     const moved = manager && p && !same(rolesOf(person(p.id)), d);

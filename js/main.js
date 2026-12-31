@@ -26,6 +26,8 @@ import { Rivals, Rival, RivalTeam } from './views/rivals.js';
 import { Club, Members, Rights, TrackedStats, Lists, Backup, importData, countText } from './views/admin.js';
 import { Settings } from './views/settings.js';
 import { Rules } from './views/rules.js';
+import { Visitors } from './views/visitors.js';
+import { watchShowcase } from './core/showcase.js';
 import { watchImages } from './views/capture.js';
 import { voice } from './core/voice.js';
 
@@ -57,6 +59,7 @@ setRoutes([
   ['equipe-adverse/:id', RivalTeam, 'plus'],
   ['admin', Admin, 'plus'],
   ['admin/club', Club, 'plus'],
+  ['admin/visiteurs', Visitors, 'plus'],
   ['admin/membres', Members, 'plus'],
   ['admin/droits', Rights, 'plus'],
   ['admin/stats', TrackedStats, 'plus'],
@@ -130,6 +133,13 @@ subscribe(() => {
   alignTeams();
 });
 
+// Cet appareil est celui d'un membre : la prochaine fois, le site s'ouvre droit sur son espace (voir boot.js)
+let inside = null;
+subscribe(() => {
+  const now = !!state.user || state.mode === 'local';
+  if (state.phase !== 'boot' && now !== inside) { inside = now; pref.set('member', now); }
+});
+
 // Plus personne de connecté : ce compte ne laisse rien derrière lui
 subscribe(() => { if (state.phase === 'auth' && pref.get('chatSeen')) pref.set('chatSeen', null); });
 
@@ -160,12 +170,13 @@ if (worker) {
 const invited = /^#\/invitation\/([a-z0-9-]{8,9})$/i.exec(location.hash)?.[1];
 if (invited) {
   pref.set('invite', invited.toUpperCase());
-  history.replaceState(null, '', location.pathname);
+  history.replaceState(null, '', `${location.pathname}#/accueil`);
 }
 
 patch({ team: pref.get('team', '') });
 startRouter();
 watchImages();
+watchShowcase();
 
 (async () => {
   await local.dropSample().catch((e) => console.error(e));

@@ -10,6 +10,7 @@ function append(el, kids) {
   for (const k of kids) {
     if (k === null || k === undefined || k === false || k === true) continue;
     if (Array.isArray(k)) append(el, k);
+    else if (typeof k === 'function') window.reportError?.(new Error(`Fonction à appeler, pas à afficher : ${k.name}`));
     else el.append(k instanceof Node ? k : tidy(String(k)));
   }
   return el;

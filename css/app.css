@@ -66,6 +66,7 @@ small { font-size: 13px; color: var(--ink-3); }
 .stack-l { display: grid; gap: 20px; }
 .stack > *, .stack-l > *, .sec > *, .cols > *, .lineup > *, .slot > * { min-width: 0; }
 .inline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.nowrap { flex-wrap: nowrap; }
 .spread { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .grow { flex: 1; min-width: 0; }
 .link, .sec-h a, .sec-h > button:not(.btn), .bar-note button { color: var(--silver); font-weight: 600; text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 2px; text-underline-offset: 4px; }
@@ -192,7 +193,7 @@ small { font-size: 13px; color: var(--ink-3); }
 .down .badge { top: -5px; right: -3px; }
 
 /* ---------- Boutons et champs ---------- */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); font-weight: 600; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); font-weight: 600; }
 .btn:active { background: var(--panel-3); }
 .btn-s { min-height: 38px; padding: 0 13px; font-size: 14px; border-radius: 10px; }
 .btn-block { width: 100%; }

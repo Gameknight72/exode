@@ -7,7 +7,7 @@ import { link } from '../app.js';
 import { rulesNeeded } from './common.js';
 
 // Ce que la base ne connaît pas encore
-const unknown = () => [state.refused.chat && 'la discussion', state.refused.slots && 'les soirs libres', state.refused.coachOf && 'les joueurs qui coachent une autre équipe'].filter(Boolean);
+const unknown = () => [state.refused.chat && 'la discussion', state.refused.slots && 'les soirs libres', state.refused.coachOf && 'les joueurs qui coachent une autre équipe', state.refused.visit && 'la page visiteurs'].filter(Boolean);
 const listed = (l) => l.join(', ').replace(/, ([^,]+)$/, ' et $1');
 export function Rules() {
   const missing = unknown();

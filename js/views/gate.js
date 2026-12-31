@@ -7,8 +7,8 @@ import { pref } from '../core/kv.js';
 import * as web from '../core/web.js';
 import { btn, field, input, area, segment, sheet, toast, rulesSteps } from '../ui/kit.js';
 
-// Un lien d'invitation (#/invitation/CODE) garde son code jusqu'à l'arrivée dans le club
-const st = { tab: pref.get('email') && !pref.get('invite') ? 'in' : 'up', email: pref.get('email', '') };
+// Un lien d'invitation (#/invitation/CODE) garde son code jusqu'à l'arrivée dans le club, et ouvre « Nouveau compte »
+const st = { tab: '', email: pref.get('email', '') };
 
 const head = (text) => h('div.gate-l', h('h1', banner()), text && h('p', text));
 
@@ -60,9 +60,10 @@ function welcome() {
 function auth() {
   const box = h('div.gate');
   let password = '';
+  st.tab ||= pref.get('invite') ? 'up' : 'in';
   function draw() {
     const signup = st.tab === 'up';
-    mount(box, head(!signup ? 'Connecte-toi pour retrouver ton équipe.' : pref.get('invite') ? 'Crée ton compte pour rejoindre l’équipe.' : 'Crée ton compte, puis entre le code donné par ton admin.'),
+    mount(box, head(!signup ? 'Connecte-toi avec ton compte EXODE : le même que dans l’app.' : pref.get('invite') ? 'Crée ton compte pour rejoindre l’équipe.' : 'Crée ton compte, puis entre le code donné par ton admin.'),
       segment([{ id: 'in', label: 'Connexion' }, { id: 'up', label: 'Nouveau compte' }], st.tab, (v) => { st.tab = v; draw(); }, 'Connexion ou inscription'),
       form([
         field('Email', input({ type: 'email', value: st.email, autocomplete: 'username', inputmode: 'email', autocapitalize: 'off', required: true, oninput: (e) => { st.email = e.target.value; } })),
@@ -78,7 +79,8 @@ function auth() {
         if (!email) { toast('Écris d’abord ton email', { kind: 'bad' }); return; }
         try { await backend().resetPassword(email); } catch (e) { if (e.code !== 'auth/user-not-found') { toast(backend().explain(e), { kind: 'bad' }); return; } }
         toast('Si ce compte existe, un email vient de partir', { kind: 'good' });
-      } }));
+      } }),
+      pref.get('visite') && h('p.center', h('a.link', { href: './' }, 'Voir la page de l’équipe')));
   }
   draw();
   return box;

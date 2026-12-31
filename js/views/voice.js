@@ -118,12 +118,12 @@ function outside() {
     })),
     v.joining() && h('div.notice', icon('mic'), h('div', 'Si ton navigateur demande l’accès au micro, accepte.')),
     !v.available() && h('div.notice', icon('info'), h('div', state.preview ? 'Quitte l’aperçu pour rejoindre un salon.' : 'Ce navigateur ne sait pas ouvrir le micro. Ouvre EXODE dans Chrome, Safari, Edge ou Firefox.')),
-    section('Bon à savoir', null, h('div.rows', TIPS)),
+    section('Bon à savoir', null, h('div.rows', tips())),
   ];
 }
 
 // Un site ne peut pas tout faire partout : chacun lit ce qui vaut pour son appareil
-const TIPS = () => (ios ? [
+const tips = () => (ios ? [
   tip('mic', 'Reste sur cette page pour parler', 'Un iPhone coupe le micro d’un site dès qu’on passe sur une autre app, Wild Rift compris.'),
   tip('headset', 'Mets des écouteurs', 'Sinon les autres risquent de s’entendre eux-mêmes.'),
 ] : android ? [
@@ -133,7 +133,7 @@ const TIPS = () => (ios ? [
 ] : [
   tip('play', 'Garde cet onglet ouvert', 'La conversation continue pendant que tu fais autre chose. Fermer l’onglet raccroche.'),
   tip('headset', 'Mets un casque', 'Sinon les autres risquent de s’entendre eux-mêmes.'),
-])();
+]);
 
 const tip = (ic, title, sub) => h('div.row', h('span.vlead', icon(ic, 21)), h('span.row-t.wrap', h('b', title), h('small', sub)));
 

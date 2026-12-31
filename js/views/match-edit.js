@@ -6,6 +6,7 @@ import { save } from '../core/backend.js';
 import { pref } from '../core/kv.js';
 import { isNum, sideTotal } from '../core/stats.js';
 import { LANES, PLAYER_STATS, TEAM_STATS, TEAM_FLAGS, GRADES, MULTI } from '../core/constants.js';
+import { visit } from '../core/showcase.js';
 import { matchPlayers } from '../core/ocr-parse.js';
 import { champName } from '../core/champions.js';
 import * as f from '../core/format.js';
@@ -82,7 +83,7 @@ export function tidyGame(g) {
 // Détail jamais ouvert : on n'inscrit pas d'office les titulaires comme ayant joué. was : le match était observé avant d'être modifié.
 function toDoc(d, was) {
   const games = d.games.map((g) => tidyGame(g.open || detailed(g) ? g : { ...g, p: [], e: [] }));
-  const doc = { teamId: d.teamId || null, opp: { name: d.opp.name.trim() }, at: d.at, type: d.type, comp: (d.comp || '').trim(), notes: (d.notes || '').trim(), ...(d.cut && { videos: d.videos }) };
+  const doc = { teamId: d.teamId || null, opp: { name: d.opp.name.trim() }, at: d.at, type: d.type, comp: (d.comp || '').trim(), notes: (d.notes || '').trim(), ...(d.cut && { videos: d.videos }), ...(typeof d.hide === 'boolean' && { hide: d.hide }) };
   if (d.watch) return { ...doc, watch: true, opp0: { name: (d.opp0?.name || '').trim() }, games: [], seen: games };
   return { ...doc, games, ...(was ? { watch: false, opp0: null, seen: [] } : {}) };
 }
@@ -337,7 +338,8 @@ export function MatchEdit({ id }) {
       field('Type', select(matchTypes(), d.type, change((v) => { d.type = v; })), { half: !d.watch }),
       field('Date', day, { half: true }), field('Heure', hour, { half: true }),
       field('Compétition', input({ value: d.comp, maxlength: 60, placeholder: 'Facultatif', oninput: (e) => { d.comp = e.target.value; keep(); } })),
-      toggle('Match sans nous', d.watch, (v) => { turn(v); keep(); drawHead(); draw(); }, { hint: 'Deux autres équipes : il ne sert qu’aux stats des adversaires.' }));
+      toggle('Match sans nous', d.watch, (v) => { turn(v); keep(); drawHead(); draw(); }, { hint: 'Deux autres équipes : il ne sert qu’aux stats des adversaires.' }),
+      visit().on && !d.watch && toggle('Cacher aux visiteurs', d.hide, (v) => { d.hide = v; keep(); }, { hint: 'Son résultat n’apparaîtra pas sur la page ouverte à tous.' }));
   }
   drawHead();
   draw();

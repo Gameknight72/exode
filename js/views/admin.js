@@ -15,7 +15,7 @@ import { go, ui, link } from '../app.js';
 import { matchTypes, safeUrl } from './common.js';
 import { freeFiles, linkAccount, rolesField, rulesHint, rolesText, roleName, asAccount, asFile, setRoles } from './person-edit.js';
 
-const denied = { title: 'Administration', body: empty('lock', 'Accès réservé', 'Seul un admin peut ouvrir cet écran.') };
+export const denied = { title: 'Administration', body: empty('lock', 'Accès réservé', 'Seul un admin peut ouvrir cet écran.') };
 const chevron = () => icon('right', 18);
 
 /* ---------- Club ---------- */

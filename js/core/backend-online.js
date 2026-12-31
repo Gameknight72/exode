@@ -111,8 +111,9 @@ function openMember() {
       }
       openScoped();
     }, () => {}));
-    stops.push(onSnapshot(doc(db, 'config', 'settings'), (d) => {
+    stops.push(onSnapshot(doc(db, 'config', 'settings'), { includeMetadataChanges: true }, (d) => {
       if (d.exists()) patch({ settings: { ...structuredClone(DEFAULT_SETTINGS), ...d.data() } });
+      if (!d.metadata.fromCache) arrived('settings');
     }, () => {}));
     for (const c of DELTA) syncDelta(c, stops);
     stops.push(() => later.forEach((f) => f()));
@@ -136,6 +137,10 @@ export function reopen() {
     for (const fn of [...seatFans]) fn(state.seats);
   }, () => setSeats(null)));
   syncDelta('slots', later, refuse('slots'));
+  // Page visiteurs : ceux qui peuvent la remplir comparent ce qu'elle montre à ce que contient le club (voir showcase.js)
+  if (state.member.role !== 'player' || state.member.coachOf?.length) {
+    later.push(onSnapshot(doc(db, 'public', 'site'), { includeMetadataChanges: true }, (d) => { if (!d.metadata.fromCache && !d.metadata.hasPendingWrites) patch({ shown: d.exists() ? d.data() : null }); }, refuse('visit')));
+  }
   // Page vide, que seules les règles de la version 1.4 laissent lire : elles connaissent les joueurs qui coachent une autre équipe
   if (state.member.role === 'admin' || state.member.coachOf?.length) later.push(onSnapshot(doc(db, 'config', 'coachOf'), () => {}, refuse('coachOf')));
   openScoped();
@@ -181,6 +186,19 @@ export const watchCalls = (fn, refused) => onSnapshot(query(collection(db, 'call
   (snap) => { if (!snap.metadata.fromCache) fn(new Map(snap.docs.map((d) => [d.id, d.data()]))); }, refused);
 export const writeCall = (id, values, whole) => straight((t) => t[whole ? 'set' : 'update'](doc(db, 'calls', id), { ...values, at: serverTimestamp() }));
 export const eraseCall = (id) => { deleteDoc(doc(db, 'calls', id)).catch(() => {}); };
+
+/* ---------- Page visiteurs (voir showcase.js) ---------- */
+
+// Tout ce dont elle est faite est arrivé du serveur, et pas seulement de la copie gardée dans l'appareil
+const fresh = new Set();
+const arrived = (part) => { if (!fresh.has(part)) { fresh.add(part); patch({}); } };
+export const caughtUp = () => ['settings', 'teams', 'people', 'matches', 'events'].every((c) => fresh.has(c));
+// page : ce qu'il faut montrer, ou null pour fermer. Rend faux si un admin vient de la fermer depuis un autre appareil.
+export async function writePage(page) {
+  if (page && !(await getDocFromServer(doc(db, 'config', 'settings')).catch(() => null))?.get('visit')?.on) return false;
+  track(setDoc(doc(db, 'public', 'site'), page ? { on: true, page, at: serverTimestamp() } : { on: false, at: serverTimestamp() }));
+  return true;
+}
 
 // Un admin vient de leur retirer l'accès : ils sortent du vocal tout de suite
 function hangUp(who) {
@@ -243,6 +261,7 @@ function listen(col, q, delta = false, refused = () => retrySoon(col)) {
     }
     if (live) retries = 0;
     if (out.length) applyChanges(col, out);
+    if (live && delta) arrived(col);
   }, (e) => {
     if (e.code === 'permission-denied') refused();
     else onError(e, `Lecture impossible (${col})`);
@@ -283,6 +302,8 @@ function closeMember() {
   stops = [];
   scopedStops = [];
   scope = '';
+  fresh.clear();
+  patch({ shown: undefined });
 }
 function closeAll() {
   closeMember();
