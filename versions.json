@@ -1,5 +1,17 @@
 [
  {
+  "v": "1.4.0",
+  "date": "2026-12-31",
+  "taille": 61297513,
+  "notes": [
+   "Un joueur d’une équipe peut être coach d’une autre : on choisit équipe par équipe.",
+   "Vidéo du match : choisis-la sur ton téléphone, elle va sur YouTube, et le lien ouvre directement la bonne vidéo.",
+   "Le premier sang et la première tour sont repérés sur la capture.",
+   "Les pseudos gardent leurs accents et leurs signes, même en chinois, japonais, coréen, thaï, russe, grec ou arabe.",
+   "Gragas, Nautilus et d’autres champions sont mieux reconnus."
+  ]
+ },
+ {
   "v": "1.3.0",
   "date": "2026-12-30",
   "taille": 40819371,
