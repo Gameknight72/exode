@@ -96,18 +96,18 @@ const founding = () => !state.club || state.club.ownerUid === state.user?.uid;
 function join() {
   if (!state.clubKnown) return waiting();
   let name = '';
-  const nameField = field('Ton pseudo', input({ value: '', maxlength: 24, required: true, autocomplete: 'nickname', oninput: (e) => { name = e.target.value; } }));
+  const nameField = (hint) => field('Ton pseudo', input({ value: '', maxlength: 24, required: true, autocomplete: 'nickname', oninput: (e) => { name = e.target.value; } }), { hint });
   if (founding()) {
     let club = 'EXODE';
     let tagv = 'EXD';
     return h('div.gate', head('La base est vide : tu es la première personne à te connecter, donc tu seras admin.'),
-      form([nameField, h('div.fields', field('Nom du club', input({ value: club, maxlength: 30, required: true, oninput: (e) => { club = e.target.value; } }), { half: true }), field('Tag', input({ value: tagv, maxlength: 6, oninput: (e) => { tagv = e.target.value; } }), { half: true }))],
+      form([nameField(), h('div.fields', field('Nom du club', input({ value: club, maxlength: 30, required: true, oninput: (e) => { club = e.target.value; } }), { half: true }), field('Tag', input({ value: tagv, maxlength: 6, oninput: (e) => { tagv = e.target.value; } }), { half: true }))],
         'Créer le club', () => backend().createClub({ clubName: club.trim(), tag: tagv.trim().toUpperCase(), name: name.trim() })
           .catch((e) => { if (e.code === 'permission-denied') stop('La base a refusé. Vérifie que les règles publiées dans Firebase sont à jour.'); throw e; })), signOutBtn());
   }
   let code = pref.get('invite', '');
   return h('div.gate', head(`Entre le code d’invitation pour rejoindre ${state.club.name}.`),
-    form([nameField, field('Code d’invitation', input({ class: 'num', value: code && backend().showCode(code), placeholder: 'ABCD-2345', maxlength: 12, required: true, autocapitalize: 'characters', spellcheck: 'false', style: { fontSize: '22px', letterSpacing: '.08em' }, oninput: (e) => { code = e.target.value; } }), { hint: 'Demande-le à un admin du club.' })],
+    form([nameField('Le même que dans Wild Rift : tes parties déjà enregistrées iront sur ta fiche.'), field('Code d’invitation', input({ class: 'num', value: code && backend().showCode(code), placeholder: 'ABCD-2345', maxlength: 12, required: true, autocapitalize: 'characters', spellcheck: 'false', style: { fontSize: '22px', letterSpacing: '.08em' }, oninput: (e) => { code = e.target.value; } }), { hint: 'Demande-le à un admin du club.' })],
       'Rejoindre', async () => { await backend().join(code, name.trim()); pref.set('invite', null); }), signOutBtn());
 }
 

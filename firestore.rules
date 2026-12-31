@@ -152,7 +152,7 @@ service cloud.firestore {
         admin()
         || (canAmong('people', resource.data.teamIds) && !changed().hasAny(['uid']))
         || (can('self') && me().personId == id && changed().hasOnly([
-              'name', 'photo', 'riotId', 'wrLink', 'discord', 'bio', 'rank', 'pool', 'lane2', 'profile', 'hide', 'foe', 'updatedAt', 'updatedBy']))
+              'name', 'photo', 'riotId', 'wrLink', 'discord', 'bio', 'rank', 'pool', 'lane2', 'profile', 'hide', 'updatedAt', 'updatedBy']))
         || (arriving() && newMember().personId == id && next().uid == request.auth.uid
               && changed().hasOnly(['uid', 'updatedAt', 'updatedBy']))
         || (active() && me().personId == id && next().uid == null

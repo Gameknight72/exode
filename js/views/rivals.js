@@ -1,9 +1,9 @@
 // Adversaires : chercher un joueur d'en face, voir ses chiffres contre nous, préparer les bans.
 import { h, mount } from '../core/dom.js';
 import { icon } from '../core/icons.js';
-import { state, list, matches, watched, can } from '../core/store.js';
+import { state, list, matches, watched, can, isMe } from '../core/store.js';
 import { save, remove } from '../core/backend.js';
-import { rivalIndex, rivalKey, findRival, rivalChampions, searchRivals, lookalikes } from '../core/rivals.js';
+import { rivalIndex, rivalKey, findRival, rivalChampions, searchRivals, lookalikes, clubMates } from '../core/rivals.js';
 import { gamesOf, foeRows, measure, metricsFor, gradeSummary, championTable, banTable, matchSummary, teamSummary, opponents, result, isNum } from '../core/stats.js';
 import { LANES, RANKS, laneOf } from '../core/constants.js';
 import { champName } from '../core/champions.js';
@@ -19,7 +19,8 @@ import { RIOT_ID } from './person-edit.js';
 import { wrstatsUrl } from './person.js';
 import { newMatch } from './match-edit.js';
 
-const everyone = () => rivalIndex(matches(), list('rivals'), watched());
+export const everyone = () => rivalIndex(matches(), list('rivals'), watched());
+const matesAmong = (index) => clubMates(index, list('people')); // adversaires qui ont maintenant leur fiche chez nous
 
 // Équipes adverses : notre bilan contre elles (n matchs), et les matchs observés où elles jouaient sans nous (seen)
 function clubsOf(ours, seen) {
@@ -45,14 +46,17 @@ const kdaText = (p) => [p.k, p.d, p.a].map((v) => (isNum(v) ? v : '–')).join('
 const record = (w, l, d = 0) => `${w} V – ${l} D${d ? ` – ${d} N` : ''}`;
 const bigger = { style: { color: 'var(--ink)', fontSize: '17px', minWidth: '36px', textAlign: 'right' } };
 
+const inClub = (p) => (p.status === 'inactive' ? 'Ancien membre' : `Au club${isMe(p.id) ? ', c’est toi' : ''}`);
+
 /* ---------- Lignes ---------- */
 
-function rivalRow(r, inTeam) {
+function rivalRow(r, mates, inTeam) {
   const kda = measure(r.rows, 'kda').v;
+  const mate = mates.get(r.key);
   return row({
     lead: avatar(r, 40), title: r.name, href: link(`adversaire/${r.key}`),
-    sub: [r.rows.length ? f.plural(r.rows.length, 'partie') : 'Pas encore de partie', !inTeam && r.team].filter(Boolean).join(' · '),
-    end: [r.card?.note && icon('note', 18), rivalChampions(r).slice(0, 2).map((c) => champIcon(c, 28)), isNum(kda) && h('b.cond', bigger, f.dec(kda, 1)), icon('right', 18)],
+    sub: [mate && inClub(mate), r.rows.length ? f.plural(r.rows.length, 'partie') : 'Pas encore de partie', !inTeam && r.team].filter(Boolean).join(' · '),
+    end: [r.card?.note && !isMe(mate?.id) && icon('note', 18), rivalChampions(r).slice(0, 2).map((c) => champIcon(c, 28)), isNum(kda) && h('b.cond', bigger, f.dec(kda, 1)), icon('right', 18)],
   });
 }
 
@@ -74,6 +78,7 @@ export function Rivals(_, { refresh }) {
   const seen = watched();
   const here = rivalIndex(matches(state.team), list('rivals'), seen);
   const clubs = clubsOf(matches(state.team), seen);
+  const mates = matesAmong(here);
   const watch = () => newMatch({ watch: true, at: Date.now() });
   const box = h('div.stack-l');
 
@@ -99,7 +104,7 @@ export function Rivals(_, { refresh }) {
         ? (clubs.length ? h('div.rows', clubs.map(teamRow)) : h('p.muted', 'Aucune équipe adverse pour l’instant.'))
         : [
           chips(SORTS, st.sort, (v) => { st.sort = v; refresh(); }, { label: 'Trier' }),
-          sorted.length ? h('div.rows', sorted.slice(0, st.show).map((r) => rivalRow(r))) : h('p.muted', 'Aucun joueur adverse pour l’instant.'),
+          sorted.length ? h('div.rows', sorted.slice(0, st.show).map((r) => rivalRow(r, mates))) : h('p.muted', 'Aucun joueur adverse pour l’instant.'),
           sorted.length > st.show && btn('Voir plus', { block: true, onclick: () => { st.show += 40; refresh(); } }),
           sorted.length > 0 && h('p.muted', seen.length ? 'Le chiffre est leur KDA, matchs observés compris.' : 'Le chiffre est leur KDA contre nous.'),
         ],
@@ -108,11 +113,13 @@ export function Rivals(_, { refresh }) {
 
   // Une recherche porte sur tout le club, quelle que soit l'équipe affichée
   function results(q) {
-    const players = searchRivals(everyone(), q);
+    const all = everyone();
+    const players = searchRivals(all, q);
+    const joined = matesAmong(all);
     const teams = clubsOf(matches(), watched()).filter((t) => t.key.includes(f.nameKey(q)));
     const url = RIOT_ID.test(q) ? wrstatsUrl(q, state.settings.region) : '';
     return [
-      players.length > 0 && section('Joueurs', null, h('div.rows', players.slice(0, 40).map((r) => rivalRow(r)))),
+      players.length > 0 && section('Joueurs', null, h('div.rows', players.slice(0, 40).map((r) => rivalRow(r, joined)))),
       teams.length > 0 && section('Équipes', null, h('div.rows', teams.slice(0, 10).map(teamRow))),
       !players.length && !teams.length && empty('search', 'Personne à ce nom', 'Un joueur apparaît ici dès que son pseudo est dans un match enregistré.', write && btn('Créer sa fiche', { kind: 'red', icon: 'plus', onclick: () => rivalSheet(null, { name: q }) })),
       url && rankedLink(url, q),
@@ -138,7 +145,7 @@ const rankedLink = (url, name) => h('button.row.card', { style: { padding: '10px
 /* ---------- Fiche d'un joueur adverse ---------- */
 
 // his : le résultat est écrit de son côté plutôt que du nôtre
-const gameRows = (rows, title, his) => h('div.rows', [...rows].reverse().slice(0, 40).map((x) => {
+export const gameRows = (rows, title, his) => h('div.rows', [...rows].reverse().slice(0, 40).map((x) => {
   const good = his ? x.g.win : !x.g.win;
   return h('a.m-row', {
     href: link(`match/${x.m.id}`), class: good ? 'win' : 'loss', style: { gridTemplateColumns: '5px auto 1fr auto' }, onclick: () => { ui(`match:${x.m.id}`, { game: 0 }).game = x.gi; },
@@ -165,6 +172,8 @@ export function Rival({ id }) {
   const everybody = foeRows(matches(), watched());
   const alike = write ? lookalikes(all, r) : [];
   const url = wrstatsUrl(card?.riotId, state.settings.region);
+  const mate = matesAmong(all).get(r.key);
+  const self = !!mate && isMe(mate.id);
 
   const actions = write && iconBtn('more', 'Actions', () => menu(r.name, [
     { icon: 'edit', label: 'Modifier la fiche', run: () => rivalSheet(r) },
@@ -188,6 +197,7 @@ export function Rival({ id }) {
           h('div.inline', { style: { gap: '6px' } }, r.team && h('a', { href: link(rivalTeamPath(r.team)) }, tag(r.team)), r.teams.filter((t) => t !== r.team).slice(0, 2).map((t) => tag(`avant : ${t}`)), card?.rank && tag(card.rank, 'silver')))),
         card?.riotId && h('div.btns', btn(card.riotId, { small: true, icon: 'copy', title: 'Copier le Riot ID', onclick: () => copyText(card.riotId, 'Riot ID copié') })),
         r.spellings.length > 0 && h('small', { style: { color: 'var(--ink-2)' } }, `Vu aussi sous : ${r.spellings.slice(0, 4).join(', ')}`))],
+      ['b', mate && h('div.rows', row({ lead: avatar(mate, 42), title: self ? 'C’est toi' : mate.status === 'inactive' ? 'Ancien membre du club' : 'Au club maintenant', sub: self ? 'Ta fiche de joueur' : `La fiche de ${mate.name}`, href: link(self ? 'moi' : `fiche/${mate.id}`), end: icon('right', 18) }))],
       ['b', url && rankedLink(url, card.riotId)],
       ['b', rows.length > 0 ? h('div.tiles',
         tile('Son KDA', f.dec(v('kda'), 2), { sub: `${f.dec(v('k'))} / ${f.dec(v('d'))} / ${f.dec(v('a'))}` }),
@@ -197,7 +207,7 @@ export function Rival({ id }) {
         grades && tile('Note moyenne', grades.avg, { sub: f.plural(grades.n, 'note') }))
         : h('p.muted', 'Pas encore de partie avec ce joueur : ses chiffres arriveront avec le premier match enregistré.')],
       ['b', others.length > 0 && h('p.muted', versus.length ? `Ses chiffres portent sur ${f.plural(rows.length, 'partie')} : ${versus.length} contre vous et ${others.length} contre d’autres équipes.` : 'Vous ne l’avez jamais affronté : ses chiffres viennent de matchs contre d’autres équipes.')],
-      ['b', card?.note ? section('Note du staff', write && h('button', { onclick: () => rivalSheet(r) }, 'Modifier'), h('div.card', h('p.prose', card.note)))
+      ['b', self ? null : card?.note ? section('Note du staff', write && h('button', { onclick: () => rivalSheet(r) }, 'Modifier'), h('div.card', h('p.prose', card.note)), mate && write && h('p.muted', `${mate.name} fait partie du club : sur le site, cette note ne lui est pas montrée.`))
         : write && btn('Écrire une note sur ce joueur', { icon: 'note', block: true, onclick: () => rivalSheet(r) })],
       ['a', section('Ses champions', null,
         played.length > 0 && h('div.rows', barList(played.slice(0, 10).map((c) => ({ lead: champIcon(c.id, 40), label: champName(c.id), sub: `${f.plural(c.games, 'partie')} · KDA ${f.dec(c.kda, 1)}`, v: c.wr, text: f.pct(c.wr) })), { max: 1 })),
@@ -235,6 +245,7 @@ export function RivalTeam({ id }) {
   const bad = seen.filter((m) => result(m) === (sideOf(m) ? 'win' : 'loss')).length;
   const bans = banTable(games, 'bansThem').slice(0, 8);
   const at = (r) => { const i = LANES.findIndex((l) => l.id === r.lane); return i < 0 ? 9 : i; };
+  const mates = matesAmong(squad);
   squad.sort((a, b) => at(a) - at(b) || b.rows.length - a.rows.length);
   return {
     title: name, wide: true,
@@ -243,7 +254,7 @@ export function RivalTeam({ id }) {
         games.length > 0 && formStrip(games, 12))],
       ['a', games.length > 0 && h('div.tiles', tile('Nos victoires', f.pct(s.wr), { sub: `${record(s.wins, s.losses)} en parties` }), tile('Durée', f.duration(s.dur), { sub: 'en moyenne' }),
         isNum(s.goldDiff) && tile("Écart d'or", f.signed(s.goldDiff), { sub: 'pour nous', tone: s.goldDiff >= 0 ? 'good' : 'bad' }))],
-      ['a', squad.length > 0 && section('Leurs joueurs', null, h('div.rows', squad.map((r) => rivalRow(r, true))), h('p.muted', seen.length ? 'KDA avec cette équipe, matchs observés compris.' : 'KDA contre nous, avec cette équipe.'))],
+      ['a', squad.length > 0 && section('Leurs joueurs', null, h('div.rows', squad.map((r) => rivalRow(r, mates, true))), h('p.muted', seen.length ? 'KDA avec cette équipe, matchs observés compris.' : 'KDA contre nous, avec cette équipe.'))],
       ['b', champs.length > 0 && section('Leurs champions', null, h('div.rows', barList(champs.map((c) => ({ lead: champIcon(c.id, 40), label: champName(c.id), sub: f.plural(c.games, 'partie'), v: c.wr, text: f.pct(c.wr) })), { max: 1 })), h('p.muted', `Le pourcentage est leur taux de victoire${seen.length ? '' : ' contre nous'}.`))],
       ['b', bans.length > 0 && section('Ce qu’ils bannissent', null, h('div.rows', barList(bans.map((b) => ({ lead: champIcon(b.id, 40), label: champName(b.id), sub: `${b.n} fois`, v: b.rate, text: f.pct(b.rate) })), { max: 1 })))],
       ['a', ms.length > 0 && section('Nos matchs contre eux', null, h('div.rows', ms.slice(0, 30).map((m) => matchRow(m, { showTeam: true, comp: true }))))],

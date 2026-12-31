@@ -62,7 +62,7 @@ export function Club() {
 
 function showInvite(code, inv) {
   const url = `${web.home()}#/invitation/${code}`;
-  const text = `Rejoins ${state.club?.name || 'EXODE'} : ${url}\nOuvre le lien, crée ton compte et choisis ton pseudo. Si un code est demandé : ${backend().showCode(code)}`;
+  const text = `Rejoins ${state.club?.name || 'EXODE'} : ${url}\nOuvre le lien, crée ton compte et écris ton pseudo de Wild Rift. Si un code est demandé : ${backend().showCode(code)}`;
   const l = sheet({
     title: 'Invitation', cls: 'small',
     body: h('div.stack', h('p.lead', 'Envoie le lien : le code est déjà dedans.'), h('div.code', backend().showCode(code)), h('p.muted', `${inv.role === 'admin' ? 'Admin' : rolesText(inv.roles || { plays: inv.role === 'player' ? inv.teamIds : [], coaches: inv.role === 'player' ? [] : inv.teamIds }) || roleLabel(inv.role)}. Code ${inv.maxUses > 1 ? `utilisable ${inv.maxUses} fois` : 'utilisable une fois'}, valable jusqu’au ${f.dayLong(inv.expiresAt).toLowerCase()}.`)),

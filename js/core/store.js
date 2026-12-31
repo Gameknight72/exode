@@ -1,6 +1,7 @@
 // État de l'app en mémoire. Les écrans lisent ici ; seul le « backend » y écrit.
 import { DEFAULT_PERMISSIONS, DEFAULT_SETTINGS, OWN_TEAMS } from './constants.js';
 import { setExtraChampions } from './champions.js';
+import { rivalKey, namesOf } from './rivals.js';
 
 export const COLLECTIONS = ['teams', 'people', 'matches', 'events', 'drafts', 'notes', 'news', 'solo', 'rivals', 'faces', 'slots', 'members', 'invites'];
 
@@ -53,6 +54,7 @@ export function applyChanges(col, changes) {
     if (!doc || doc.deleted) map.delete(id);
     else map.set(id, { ...doc, id });
   }
+  if (col === 'people') forget();
   if (changes.length) emit();
 }
 
@@ -66,6 +68,7 @@ export function setSeats(seats) {
 
 export function resetData() {
   for (const c of COLLECTIONS) state.data[c].clear();
+  forget();
   emit();
 }
 
@@ -97,10 +100,35 @@ export const staff = (teamId) => list('people', (p) => (teamId ? coachesIn(p, te
   .sort((a, b) => String(a.name).localeCompare(String(b.name), 'fr'));
 // Matchs entre deux autres équipes (watch), sans aucun joueur du club : ils ne servent qu'aux stats des adversaires. Leurs parties sont
 // rangées sous « seen », que les versions d'avant ne comptent pas : elles les prendraient pour des matchs du club.
-const asSeen = (m) => (m?.watch ? { ...m, games: m.seen || [] } : m);
+const asSeen = (m) => (m?.watch ? { ...m, games: m.seen || [] } : claim(m));
+
+// Quelqu'un a joué avec nous avant d'avoir sa fiche : ses parties portent son pseudo, sans « pid ». Elles lui reviennent dès que sa fiche existe.
+let owners = null; // pseudo -> fiche
+let claimed = new WeakMap();
+function forget() { owners = null; claimed = new WeakMap(); }
+function ownerOf(name) {
+  if (!owners) {
+    owners = new Map();
+    for (const p of list('people')) {
+      for (const k of namesOf(p).map(rivalKey)) if (k && (!owners.has(k) || owners.get(k).status === 'inactive')) owners.set(k, p);
+    }
+  }
+  return owners.get(rivalKey(name))?.id;
+}
+function claim(m) {
+  if (!m?.games?.some((g) => g.p?.some((p) => !p.pid && p.name))) return m;
+  if (!claimed.has(m)) {
+    const mine = (g) => (g.p || []).map((p) => {
+      const id = !p.pid && p.name && ownerOf(p.name);
+      return id && !g.p.some((q) => q.pid === id) ? { ...p, pid: id } : p;
+    });
+    claimed.set(m, { ...m, games: m.games.map((g) => ({ ...g, p: mine(g) })) });
+  }
+  return claimed.get(m);
+}
 export const matchOf = (id) => asSeen(get('matches', id));
 export const watched = () => list('matches', (m) => m.watch).map(asSeen).sort((a, b) => (b.at || 0) - (a.at || 0));
-export const matches = (teamId) => list('matches', (m) => !m.watch && (!teamId || m.teamId === teamId)).sort((a, b) => (b.at || 0) - (a.at || 0));
+export const matches = (teamId) => list('matches', (m) => !m.watch && (!teamId || m.teamId === teamId)).map(claim).sort((a, b) => (b.at || 0) - (a.at || 0));
 export const myPerson = () => person(state.member?.personId);
 export const nameOf = (x) => person(x.person)?.name || x.name || 'Quelqu’un'; // auteur d'un message, voix dans un salon
 export const roomName = (id) => (id === 'club' ? 'Tout le club' : team(id)?.name || 'Équipe');

@@ -15,6 +15,7 @@ import { slotTodo } from './slots.js';
 import { rulesCard } from './rules.js';
 import { installCard } from './settings.js';
 import { openMe } from './me.js';
+import { foundCard } from './past.js';
 
 const DAY = 864e5;
 
@@ -94,6 +95,7 @@ export function Home() {
       h('div.cover', banner()),
       installCard(),
       rulesCard(),
+      foundCard(),
       teamBar(),
       split([
         ['b', voiceCard()],

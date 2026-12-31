@@ -16,6 +16,7 @@ import { matchTypes, typeLabel, recordRows } from './common.js';
 import { rivalTeamPath } from './rivals.js';
 import { noteCard, noteSheet } from './notes.js';
 import { soloCard } from './solo.js';
+import { pastSection, pastAction } from './past.js';
 
 const show = (m, v) => f.byFormat[m.fmt](v);
 
@@ -76,7 +77,9 @@ export function statsTab(p, st, refresh, mine) {
     chips([{ id: 0, label: 'Tout' }, { id: 30, label: '30 jours' }, { id: 90, label: '3 mois' }], st.days, (v) => { st.days = v; refresh(); }, { label: 'Période' }),
     matchTypes().length > 1 && chips([{ id: '', label: 'Tous les matchs' }, ...matchTypes()], st.type, (v) => { st.type = v; refresh(); }, { label: 'Type de match' }),
   ];
-  if (!rows.length) return [filters, empty('stats', 'Pas encore de stats', st.type || st.days ? 'Aucune partie avec ces filtres.' : `Elles apparaîtront dès qu'un match ${mine ? 'où tu as joué' : 'avec ce joueur'} sera enregistré.`)];
+  const past = pastSection(p, mine);
+  if (past && !rowsOf(gamesOf(matches()), p.id).length) return [past, h('p.muted', `Pas encore de partie avec le club : ${mine ? 'tes' : 'ses'} stats avec nous arriveront ici.`)];
+  if (!rows.length) return [filters, empty('stats', 'Pas encore de stats', st.type || st.days ? 'Aucune partie avec ces filtres.' : `Elles apparaîtront dès qu'un match ${mine ? 'où tu as joué' : 'avec ce joueur'} sera enregistré.`), past];
 
   const m = metricsFor(state.settings);
   const value = (k) => measure(rows, k, state.settings).v;
@@ -112,6 +115,7 @@ export function statsTab(p, st, refresh, mine) {
       p.lane && { label: `Moy. ${laneOf(p.lane)?.label}`, num: true, title: 'Moyenne du club à la même voie', get: (x) => show(x, avg(x)) },
     ].filter(Boolean), usable))),
     more.rest,
+    past,
   ];
 }
 
@@ -183,6 +187,7 @@ export function Person({ id }, { refresh }) {
   const actions = edit && iconBtn('more', 'Actions', () => menu(p.name, [
     { icon: 'edit', label: isMe(p.id) ? 'Modifier ma fiche' : 'Modifier la fiche', run: () => personSheet(p) },
     { icon: 'link', label: p.wrLink ? 'Changer le lien Wild Rift' : 'Lier le compte Wild Rift', run: () => linkSheet(p) },
+    pastAction(p),
     manage && isPlayer && p.status === 'inactive' && { icon: 'check', label: 'Remettre actif', run: () => { save('people', { id, status: 'main' }); toast(`${p.name} est de nouveau titulaire`, { kind: 'good' }); } },
     manage && isPlayer && p.status !== 'inactive' && { icon: 'offline', label: 'Passer en inactif', run: () => { save('people', { id, status: 'inactive' }); toast(`${p.name} est inactif`); } },
     manage && { icon: 'trash', label: 'Supprimer la fiche', danger: true, run: async () => {
@@ -203,7 +208,7 @@ export function Person({ id }, { refresh }) {
       ['b', isPlayer && soloCard(p, get('solo', id), url)],
       ['a', tabs.length > 0 && segment(tabs, st.tab, (v) => { st.tab = v; refresh(); }, 'Partie de la fiche')],
       ['a', isPlayer && (st.tab === 'champs' ? champsTab(p) : st.tab === 'games' ? gamesTab(p) : st.tab === 'follow' ? followTab(p) : statsTab(p, st, refresh))],
-      ['a', !isPlayer && followTab(p)],
+      ['a', !isPlayer && [followTab(p), pastSection(p)]],
     ], { flip: true }),
   };
 }

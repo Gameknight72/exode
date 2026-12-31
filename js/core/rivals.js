@@ -94,5 +94,35 @@ export function searchRivals(index, text) {
   return index.map((r) => ({ r, k: rank(r) })).filter((x) => x.k < 9).sort((a, b) => a.k - b.k || b.r.rows.length - a.r.rows.length).map((x) => x.r);
 }
 
+/* ---------- Un adversaire entré au club ---------- */
+
+export const namesOf = (p) => [String(p.riotId || '').split('#')[0], p.name, ...(p.names || [])].map((n) => String(n || '').trim()).filter(Boolean);
+const refused = (p, r) => (p.profile?.not || []).some((k) => r.keys.has(k));
+
+// Quelqu'un du club qu'on a croisé en face : la fiche qu'on tenait sur lui, retrouvée par son Riot ID ou ses pseudos.
+// people.profile garde les corrections faites à la main : { foe : la bonne fiche, not : [celles qui sont à quelqu'un d'autre] }
+export function foeOf(p, index) {
+  if (p.profile?.foe) return index.find((r) => r.keys.has(p.profile.foe)) || null;
+  const mine = new Set(namesOf(p).map(rivalKey).filter(Boolean));
+  return index.filter((r) => [...r.keys].some((k) => mine.has(k)) && !refused(p, r)).sort((a, b) => b.rows.length - a.rows.length)[0] || null;
+}
+
+// Clé de l'adversaire -> membre du club
+export function clubMates(index, people) {
+  const out = new Map();
+  for (const p of people) {
+    const key = foeOf(p, index)?.key;
+    if (key && (!out.has(key) || out.get(key).status === 'inactive')) out.set(key, p);
+  }
+  return out;
+}
+
+// Pseudo très proche, une lettre mal lue ou un nom coupé : c'est à la personne de le dire. mates : ceux qui sont déjà à quelqu'un
+export function maybeFoe(p, index, mates) {
+  const mine = namesOf(p);
+  const near = (r) => Math.max(...[r.name, ...r.spellings].flatMap((a) => mine.map((b) => likeness(a, b))));
+  return index.filter((r) => r.rows.length && !mates.has(r.key) && !refused(p, r)).map((r) => ({ r, s: near(r) })).filter((x) => x.s >= 0.8).sort((a, b) => b.s - a.s)[0]?.r || null;
+}
+
 // Pseudos très proches : sans doute une lettre mal lue ou un nom coupé
 export const lookalikes = (index, r) => index.filter((x) => x !== r && likeness(x.name, r.name) >= 0.8).slice(0, 3);

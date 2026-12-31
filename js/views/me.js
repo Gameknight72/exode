@@ -12,6 +12,7 @@ import { identity, statsTab, champsTab, gamesTab, wrstatsUrl } from './person.js
 import { noteCard, noteSheet } from './notes.js';
 import { personSheet, freeFiles, linkAccount, newFile } from './person-edit.js';
 import { soloCard } from './solo.js';
+import { pastSection } from './past.js';
 import { upcoming } from './home.js';
 
 const memory = () => ui('moi', { tab: 'sum', days: 0, type: '', metric: 'kda', show: 10 });
@@ -63,6 +64,7 @@ function summary(me, rows) {
   const s = strengths(rows, state.settings);
   const versusWhom = h('p.muted', `Comparé au joueur d’en face à la même voie, sur ${f.plural(s.n, 'partie')}.`);
   const more = h('button', { onclick: () => openMe('coach') }, 'Tout voir');
+  const past = pastSection(me, true);
   return [
     fresh.length > 0 ? section('Nouveau de tes coachs', more, cards(fresh.slice(0, 3))) : read.length > 0 && section('Dernier mot de tes coachs', more, cards(read.slice(0, 1))),
     goals.length > 0 && section(goals.length > 1 ? 'Tes objectifs' : 'Ton objectif', fresh.length || read.length ? null : more, cards(goals.slice(0, 3))),
@@ -72,9 +74,10 @@ function summary(me, rows) {
         tile('Victoires', f.pct(value('wr')), { sub: `${wins} V – ${rows.length - wins} D` }),
         tile('Participation', f.pct(value('kp')), { sub: 'aux kills' }),
         grades && tile('Note moyenne', grades.avg, { sub: f.plural(grades.n, 'note') })),
-      formStrip(rows, 12)) : empty('stats', 'Pas encore de stats', 'Elles apparaîtront dès qu’un match où tu as joué sera enregistré.', linkBtn()),
+      formStrip(rows, 12)) : !past && empty('stats', 'Pas encore de stats', 'Elles apparaîtront dès qu’un match où tu as joué sera enregistré.', linkBtn()),
     s.good.length > 0 && section('Tes points forts', null, h('div.rows', s.good.map(gapRow)), !s.bad.length && versusWhom),
     s.bad.length > 0 && section('À travailler', null, h('div.rows', s.bad.map(gapRow)), versusWhom),
+    past,
     solo(me),
   ];
 }
@@ -126,6 +129,7 @@ function staffView(me, rows, st, refresh) {
     meetings(me),
     wrote.length > 0 && section('Tes derniers retours', h('a', { href: link('suivi') }, 'Tout voir'), wrote.slice(0, 5).map((n) => noteCard(n))),
     words(me, rows, st, refresh),
+    pastSection(me, true),
   ];
 }
 
