@@ -1,5 +1,13 @@
 [
  {
+  "v": "1.4.1",
+  "date": "2026-12-31",
+  "taille": 61293071,
+  "notes": [
+   "La partie vidéo est retirée : plus de lien ni d’envoi vers YouTube. Le reste ne change pas."
+  ]
+ },
+ {
   "v": "1.4.0",
   "date": "2026-12-31",
   "taille": 61297513,
