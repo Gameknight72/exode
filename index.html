@@ -2,145 +2,31 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Télécharger EXODE</title>
-<meta name="description" content="La dernière version d'EXODE pour Android : stats, scrims, vocal et discussion de l'équipe Wild Rift.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://ddragon.leagueoflegends.com https://i.ytimg.com; frame-src https://www.youtube-nocookie.com https://drive.google.com https://player.twitch.tv https://clips.twitch.tv https://streamable.com; connect-src 'self' https://*.googleapis.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0b090a">
+<title>EXODE</title>
+<meta name="description" content="EXODE, équipe Wild Rift : matchs, stats, calendrier, vidéos et vocal de l'équipe.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Télécharger EXODE">
-<meta property="og:description" content="La dernière version de l'app de l'équipe, pour Android.">
-<meta property="og:image" content="https://gameknight72.github.io/exode/apercu.png">
+<meta property="og:title" content="EXODE">
+<meta property="og:description" content="Équipe Wild Rift : matchs, stats, calendrier, vidéos et vocal.">
+<meta property="og:image" content="https://gameknight72.github.io/exode/img/apercu.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
-<style>
-:root {
-  color-scheme: dark;
-  --bg: #0b090a; --band: #141011; --line: #342b2e;
-  --ink: #f6f3f4; --ink-2: #c9c1c4; --ink-3: #a1979b;
-  --red: #df222c; --red-on: #b7161f; --red-2: #ff5f66; --silver: #e4e7ec;
-  --body: Roboto, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --cond: 'Roboto Condensed', 'Bahnschrift SemiCondensed', Bahnschrift, 'Avenir Next Condensed', 'sans-serif-condensed', 'Arial Narrow', sans-serif;
-}
-* { box-sizing: border-box; min-width: 0; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.55 var(--body); overflow-x: clip; -webkit-text-size-adjust: 100%; }
-h1, h2, h3, p, ol, ul { margin: 0; padding: 0; }
-ol, ul { list-style: none; }
-img { display: block; max-width: 100%; }
-a { color: inherit; }
-:focus-visible { outline: 3px solid var(--silver); outline-offset: 4px; }
-h1, h2, h3 { font-family: var(--cond); font-weight: 700; line-height: 1.08; text-wrap: balance; }
-.wrap { width: min(1080px, 100% - 2 * max(20px, env(safe-area-inset-left, 0px))); margin-inline: auto; }
-
-/* Premier écran : le logo entre les traits des quatre coins, puis le bouton */
-.hero { position: relative; min-height: min(100svh, 860px); display: grid; align-content: center; justify-items: center; text-align: center; gap: 18px; padding: 48px 24px 56px; overflow: hidden;
-  background: radial-gradient(70% 60% at 50% 34%, rgb(223 34 44 / 20%), transparent 70%); }
-.hero > .coin { position: absolute; width: clamp(110px, 22vw, 260px); pointer-events: none; }
-.hg { top: 0; left: 0; } .hd { top: 0; right: 0; } .bg { bottom: 0; left: 0; } .bd { bottom: 0; right: 0; }
-.logo { width: min(520px, 86vw); height: auto; }
-h1 { font-size: clamp(34px, 6vw, 52px); }
-.sub { color: var(--ink-2); max-width: 34ch; font-size: 18px; }
-.get { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 14px; min-height: 68px; width: min(420px, 100% - 16px); margin-top: 10px; padding: 0 20px; color: #fff; font: 700 22px/1.1 var(--cond); text-decoration: none; isolation: isolate; }
-.get::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--red); border-radius: 12px; transform: skewX(-12deg); box-shadow: 0 14px 40px rgb(223 34 44 / 34%); }
-.get:hover::before, .get:active::before { background: var(--red-on); }
-.get svg { flex: none; }
-.meta { color: var(--ink-2); font-size: 16px; min-height: 1.55em; font-variant-numeric: tabular-nums; }
-.note { max-width: 46ch; padding: 12px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--band); color: var(--ink-2); font-size: 16px; text-wrap: balance; }
-
-section { padding: clamp(44px, 7vw, 76px) 0; }
-.band { background: var(--band); border-block: 1px solid var(--line); }
-h2 { font-size: clamp(27px, 4.2vw, 36px); margin-bottom: 26px; }
-h3 { font-size: 22px; margin-bottom: 7px; }
-.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr)); gap: 30px 40px; counter-reset: s; }
-.steps li { counter-increment: s; display: grid; grid-template-columns: 30px 1fr; gap: 0 14px; align-content: start; }
-.steps li::before { content: counter(s); grid-row: span 2; font: 700 46px/.95 var(--cond); color: var(--red-2); }
-.steps p, .two p, .news li { color: var(--ink-2); max-width: 60ch; }
-.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 44px 56px; }
-.news { display: grid; gap: 10px; }
-.news li { display: grid; grid-template-columns: 14px 1fr; gap: 12px; }
-.news li::before { content: ''; width: 5px; height: 17px; margin-top: 5px; background: var(--red); transform: skewX(-12deg); }
-.past { margin: 34px 0 12px; }
-.old { border-top: 1px solid var(--line); }
-.old details { border-bottom: 1px solid var(--line); }
-.old summary { min-height: 52px; display: flex; align-items: center; gap: 12px; cursor: pointer; font-weight: 600; }
-.old summary small { margin-left: auto; font-weight: 400; }
-.old .news { padding: 4px 0 20px; }
-small, footer { color: var(--ink-3); font-size: 14px; }
-footer { padding: 30px 0 44px; }
-[hidden] { display: none !important; }
-</style>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="EXODE">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="stylesheet" href="css/app.css">
+<link rel="icon" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
-<main>
-  <header class="hero">
-    <img class="coin hg" src="coin-hg.webp" alt=""><img class="coin hd" src="coin-hd.webp" alt="">
-    <img class="coin bg" src="coin-bg.webp" alt=""><img class="coin bd" src="coin-bd.webp" alt="">
-    <img class="logo" src="exd.webp" width="900" height="628" alt="EXD Esport">
-    <h1>L’app de l’équipe</h1>
-    <p class="sub">Stats, scrims, vocal et discussion d’EXODE sur Wild Rift, au même endroit.</p>
-    <a class="get" id="get" href="EXODE.apk" download="EXODE.apk">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>
-      Télécharger pour Android
-    </a>
-    <p class="meta" id="meta">Dernière version, environ 61 Mo</p>
-    <p class="note" id="ios" hidden>EXODE n’existe que sur Android pour l’instant : ce fichier ne s’ouvre pas sur iPhone.</p>
-    <p class="note" id="pc" hidden>Ouvre cette page sur ton téléphone pour installer l’app.</p>
-  </header>
-
-  <section class="band"><div class="wrap">
-    <h2>L’installer</h2>
-    <ol class="steps">
-      <li><h3>Télécharge le fichier</h3><p>Touche le bouton rouge. Si ton téléphone prévient que ce type de fichier peut être dangereux, choisis de le garder : il le dit pour toutes les apps hors du Play Store.</p></li>
-      <li><h3>Ouvre-le</h3><p>La première fois, Android demande d’autoriser ton navigateur à installer des applis. Autorise-le, reviens en arrière, puis touche « Installer ».</p></li>
-      <li><h3>Entre dans le club</h3><p>Crée ton compte avec ton email, puis entre le code que ton admin t’a donné.</p></li>
-    </ol>
-  </div></section>
-
-  <section><div class="wrap two">
-    <div>
-      <h2 id="titre">Nouveautés</h2>
-      <ul class="news" id="news"><li>Elles s’affichent ici à chaque version.</li></ul>
-      <div id="avant" hidden><h3 class="past">Versions précédentes</h3><div class="old" id="old"></div></div>
-    </div>
-    <div>
-      <h2>Tu as déjà l’app ?</h2>
-      <p>Installe la nouvelle version par-dessus, sans désinstaller l’ancienne. Ton compte et tes réglages restent.</p>
-      <p style="margin-top:14px">À partir de la version 1.2.0, EXODE te prévient aussi toute seule : touche « Mettre à jour » sur l’accueil.</p>
-    </div>
-  </div></section>
-</main>
-<footer><div class="wrap">EXD Esport. App faite pour l’équipe, sans lien avec Riot Games.</div></footer>
-
-<script>
-{
-  const $ = (id) => document.getElementById(id);
-  const ua = navigator.userAgent;
-  $('ios').hidden = !(/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1));
-  $('pc').hidden = /Android/i.test(ua) || !$('ios').hidden;
-
-  const day = (t) => new Date(`${t}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
-  const list = (ul, items) => ul.replaceChildren(...items.map((t) => Object.assign(document.createElement('li'), { textContent: t })));
-
-  // versions.json : toutes les versions, la plus récente en premier. Sans lui, le bouton marche quand même.
-  fetch(`versions.json?${Date.now()}`).then((r) => r.json()).then(([last, ...before]) => {
-    $('meta').textContent = `Version ${last.v}, ${day(last.date)}, ${Math.round(last.taille / 1e6)} Mo`;
-    $('get').href = `EXODE.apk?v=${last.v}`; // une nouvelle version n'est jamais prise pour l'ancienne, gardée par le navigateur
-    $('get').download = `EXODE-${last.v}.apk`;
-    $('titre').textContent = `Nouveautés de la ${last.v}`;
-    list($('news'), last.notes);
-    $('old').append(...before.map((x) => {
-      const d = document.createElement('details');
-      const s = document.createElement('summary');
-      const ul = document.createElement('ul');
-      s.append(`Version ${x.v}`, Object.assign(document.createElement('small'), { textContent: day(x.date) }));
-      ul.className = 'news';
-      list(ul, x.notes);
-      d.append(s, ul);
-      return d;
-    }));
-    $('avant').hidden = !before.length;
-  }).catch(() => {});
-}
-</script>
+<div id="app"></div>
+<div id="layer"></div>
+<div id="toasts" role="status" aria-live="polite"></div>
+<noscript>EXODE a besoin de JavaScript pour fonctionner.</noscript>
+<script type="module" src="js/main.js"></script>
 </body>
 </html>
